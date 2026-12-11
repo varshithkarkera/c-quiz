@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C Quiz Game</title>
+<meta name="claude:search" content="A multiple-choice quiz game about C programming. Players enter a name, answer 10 shuffled questions with options A to D, get instant feedback, and see a score, percentage, grade, pass or fail result and an answer review. Looks like a clean study app with keycap-style option buttons. Also called a MCQ quiz or trivia game.">
+<style>
+:root{
+  --bg:#eef1f6;--card:#fff;--ink:#14213d;--muted:#5b6785;--line:#d5dbe8;
+  --accent:#2f5bea;--accent-ink:#fff;--ok:#1b7f52;--ok-bg:#e0f3ea;--bad:#b83232;--bad-bg:#fbe5e5;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1525;--card:#18213a;--ink:#e8ecf6;--muted:#9aa6c4;--line:#2c3757;
+  --accent:#6f93ff;--accent-ink:#0e1525;--ok:#5fd39b;--ok-bg:#16382c;--bad:#ff8080;--bad-bg:#3d1f26;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1525;--card:#18213a;--ink:#e8ecf6;--muted:#9aa6c4;--line:#2c3757;
+  --accent:#6f93ff;--accent-ink:#0e1525;--ok:#5fd39b;--ok-bg:#16382c;--bad:#ff8080;--bad-bg:#3d1f26;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:20px 16px}
+main{width:100%;max-width:560px}
+h1,h2{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;line-height:1.25;margin:0 0 .5em}
+h1{font-size:2rem}
+h2{font-size:1.35rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+p{margin:0 0 1em}
+.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}
+.btn{display:block;width:100%;padding:14px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;margin-top:10px}
+.btn.alt{background:transparent;color:var(--accent)}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=text]{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);margin:6px 0 4px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.meta{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
+.q{font-family:Georgia,"Iowan Old Style",serif;font-size:1.3rem;line-height:1.35;margin:0 0 18px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:11px 14px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.key{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:7px;border:1px solid var(--line);border-bottom-width:3px;background:var(--bg);font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.opt:not(:disabled):hover{border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok)}
+.opt.ok .key{border-color:var(--ok);color:var(--ok)}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad)}
+.opt.bad .key{border-color:var(--bad);color:var(--bad)}
+.fb{min-height:1.6em;font-weight:600;margin:4px 0 0}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.big{font-family:Georgia,serif;font-size:3.4rem;line-height:1;margin:6px 0 4px}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:.9rem}
+.pill.pass{background:var(--ok-bg);color:var(--ok)}.pill.fail{background:var(--bad-bg);color:var(--bad)}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:600}
+.rev{padding:12px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.rev b.ok{color:var(--ok)}.rev b.bad{color:var(--bad)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var QS=[
+{q:"Who developed the C programming language?",o:["James Gosling","Dennis Ritchie","Bjarne Stroustrup","Guido van Rossum"],a:1},
+{q:"Which symbol is used to end a statement in C?",o:[".",":",";",","],a:2},
+{q:"Which header file is needed for printf() and scanf()?",o:["<stdlib.h>","<string.h>","<math.h>","<stdio.h>"],a:3},
+{q:"What is the size of an int on most modern systems?",o:["2 bytes","4 bytes","6 bytes","8 bytes"],a:1},
+{q:"Which operator is used to get the address of a variable?",o:["*","&","#","@"],a:1},
+{q:"Which loop is guaranteed to execute at least once?",o:["for","while","do-while","foreach"],a:2},
+{q:"What is the index of the first element of an array in C?",o:["0","1","-1","Depends on compiler"],a:0},
+{q:"Which function is used to find the length of a string?",o:["strcpy()","strlen()","strcmp()","strcat()"],a:1},
+{q:"What is the output of printf(\"%d\", 5 / 2); ?",o:["2.5","3","2","2.0"],a:2},
+{q:"Which keyword is used to define a constant variable?",o:["static","volatile","const","extern"],a:2}
+];
+var L="ABCD", RIGHT=1, WRONG=0; // set WRONG to -1 for negative marking
+var app=document.getElementById("app");
+var S={name:"",order:[],i:0,picks:[],score:0,locked:false};
+
+function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+function home(){
+  app.innerHTML='<div class="card"><h1>C Quiz Game</h1><p class="muted">Ten multiple-choice questions on C programming. Pick A, B, C or D, then see your score and result.</p>'+
+  '<button class="btn" id="go">Start quiz</button><button class="btn alt" id="how">How it works</button></div>';
+  document.getElementById("go").onclick=nameScreen;
+  document.getElementById("how").onclick=how;
+}
+function how(){
+  app.innerHTML='<div class="card"><h2>How it works</h2><p>The quiz has '+QS.length+' questions in a random order. Each has four options: A, B, C and D.</p>'+
+  '<p>Tap an option, or press A, B, C or D on your keyboard. A correct answer scores +'+RIGHT+'; a wrong answer scores '+WRONG+'.</p>'+
+  '<p>At the end you get your score, percentage, grade and a pass or fail result (40% to pass).</p><button class="btn" id="b">Back</button></div>';
+  document.getElementById("b").onclick=home;
+}
+function nameScreen(){
+  app.innerHTML='<div class="card"><h2>Enter your name</h2><label for="n" class="muted">Your name appears on the result.</label>'+
+  '<input type="text" id="n" maxlength="30" autocomplete="name" placeholder="Player"><button class="btn" id="s">Begin</button></div>';
+  var n=document.getElementById("n");n.focus();
+  function begin(){S.name=n.value.trim()||"Player";S.order=shuffle(QS.map(function(_,i){return i}));S.i=0;S.picks=[];S.score=0;question()}
+  document.getElementById("s").onclick=begin;
+  n.onkeydown=function(e){if(e.key==="Enter")begin()};
+}
+function question(){
+  S.locked=false;
+  var q=QS[S.order[S.i]],h='<div class="card"><div class="meta"><span>Question '+(S.i+1)+' of '+QS.length+'</span><span>Score '+S.score+'</span></div>'+
+  '<div class="bar"><i style="width:'+(S.i/QS.length*100)+'%"></i></div><p class="q">'+esc(q.q)+'</p>';
+  q.o.forEach(function(t,k){h+='<button class="opt" data-k="'+k+'"><span class="key">'+L[k]+'</span><span>'+esc(t)+'</span></button>'});
+  h+='<p class="fb" id="fb" aria-live="polite"></p><button class="btn" id="nx" hidden>Next question</button></div>';
+  app.innerHTML=h;
+  var opts=app.querySelectorAll(".opt");
+  opts.forEach(function(b){b.onclick=function(){answer(+b.dataset.k)}});
+  document.getElementById("nx").onclick=function(){S.i++;S.i<QS.length?question():result()};
+}
+function answer(k){
+  if(S.locked)return;S.locked=true;
+  var q=QS[S.order[S.i]],opts=app.querySelectorAll(".opt"),fb=document.getElementById("fb");
+  S.picks.push(k);
+  opts.forEach(function(b){b.disabled=true});
+  opts[q.a].classList.add("ok");
+  if(k===q.a){S.score+=RIGHT;fb.className="fb ok";fb.textContent="Correct!"}
+  else{S.score+=WRONG;opts[k].classList.add("bad");fb.className="fb bad";fb.textContent="Wrong. The answer is "+L[q.a]+") "+q.o[q.a]}
+  var nx=document.getElementById("nx");nx.hidden=false;nx.textContent=S.i===QS.length-1?"See result":"Next question";nx.focus();
+}
+function grade(p){return p>=90?"Excellent (A+)":p>=75?"Very good (A)":p>=60?"Good (B)":p>=40?"Average (C)":"Needs improvement (D)"}
+function result(){
+  var max=QS.length*RIGHT,right=0;
+  S.picks.forEach(function(k,i){if(k===QS[S.order[i]].a)right++});
+  var pct=S.score>0?S.score*100/max:0,pass=pct>=40;
+  app.innerHTML='<div class="card"><h2>Result for '+esc(S.name)+'</h2><div class="big">'+S.score+' / '+max+'</div>'+
+  '<span class="pill '+(pass?"pass":"fail")+'">'+(pass?"PASS":"FAIL")+'</span>'+
+  '<table><tr><td>Correct answers</td><td>'+right+'</td></tr><tr><td>Wrong answers</td><td>'+(QS.length-right)+'</td></tr>'+
+  '<tr><td>Percentage</td><td>'+pct.toFixed(2)+'%</td></tr><tr><td>Performance</td><td>'+grade(pct)+'</td></tr></table>'+
+  '<button class="btn" id="again">Play again</button><button class="btn alt" id="rv">Review answers</button><div id="rev"></div></div>';
+  document.getElementById("again").onclick=nameScreen;
+  document.getElementById("rv").onclick=function(){
+    var h="";S.picks.forEach(function(k,i){var q=QS[S.order[i]],ok=k===q.a;
+      h+='<div class="rev"><b>Q'+(i+1)+'. '+esc(q.q)+'</b><br>Your answer: '+L[k]+') '+esc(q.o[k])+' <b class="'+(ok?"ok":"bad")+'">'+(ok?"Right":"Wrong")+'</b>'+
+      (ok?"":'<br>Correct answer: '+L[q.a]+') '+esc(q.o[q.a]))+'</div>'});
+    document.getElementById("rev").innerHTML=h;this.hidden=true;
+  };
+}
+document.addEventListener("keydown",function(e){
+  var k=L.indexOf(e.key.toUpperCase());
+  if(k>-1&&e.key.length===1&&!S.locked&&app.querySelector(".opt")&&document.activeElement.tagName!=="INPUT")answer(k);
+});
+home();
+</script>
+</body>
+</html>
